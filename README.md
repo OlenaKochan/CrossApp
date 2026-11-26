@@ -374,7 +374,6 @@ TargetFrameworks: net8.0; net10.0, з умовним визначенням ве
   ```dotnet test```
 
 
-git commit -m "lab11: EF Core + SQLite, міграції InitialCreate, зв'язок 1:N, EfCatalogStore та оновлення README"
 
 ## Лабораторна робота 11. EF Core + SQLite: міграції, зв'язок 1:N, заміна сховища
 
@@ -409,11 +408,63 @@ git commit -m "lab11: EF Core + SQLite, міграції InitialCreate, зв'я�
   У браузері:
   ```http://localhost:5080/scalar/v1```
 
-- Перевірка збереження даних між перезапусками (створення запису):
-  ```curl -i -X POST http://localhost:5080/api/products -H "Content-Type: application/json" -d '{"sku":"A-100","name":"Цемент М400","unit":"мішок","quantity":40}'```
+- Перевірка збереження даних між перезапусками (створення запису):  
+  ```curl -i -X POST http://localhost:5080/api/products -H "Content-Type: application/json" -d '{"sku":"A-100","name":"Цемент М400","unit":"мішок","quantity":40}'```  
+  
+  ```curl -i -X POST http://localhost:5080/api/products -H "Content-Type: application/json" -d '{"sku":"A-110","name":"Саджанець яблуні","unit":"шт","quantity":34}'```  
+
+  ```curl -i -X POST http://localhost:5080/api/products -H "Content-Type: application/json" -d '{"sku":"A-111","name":"Саджанець персика","unit":"шт","quantity":12}'```  
 
 - Перевірка списку товарів після перезапуску (після `Ctrl+C` та повторного `dotnet run`):
   ```curl -i "http://localhost:5080/api/products"```
 
+- Перевірка оновлення товару: 
+```curl -i -X PUT "http://localhost:5080/api/products/{ID}" -H "Content-Type: application/json" -d '{"sku":"A-100","name":"Цемент М500","unit":"мішок","quantity":55}'```
+
+- Перевірка видалення товару: 
+```curl -i -X DELETE "http://localhost:5080/api/products/{ID}"```
+
 - Перевірка збірки та тестів:
   ```dotnet build && dotnet test```
+
+
+## Лабораторна робота 12. Blazor-клієнт до власного API: перегляд, створення, редагування
+
+1. Створення проєкту `src/Web` та ізоляція клієнта  
+   Створено вебклієнт `src/Web` на `.NET 10` у режимі `Interactive Server` (`--interactivity Server --all-interactive`) та додано до solution; `Web` не має посилань на `Infrastructure` чи `Core`, не містить рядка підключення до бази даних і звертається до даних виключно через HTTP-контракт `src/Api`.
+
+2. Конфігурація базової адреси API та типізований `HttpClient`  
+   У `src/Web/appsettings.json` задано ключ `Api:BaseUrl` (`http://localhost:5080`) без захардкоджених URL у `.razor`-файлах, створено контракти (`ProductModel`, `ApiResult`, `ValidationProblemResponse`) та клієнт `ProductsApiClient`, зареєстрований через `AddHttpClient<ProductsApiClient>` у `src/Web/Program.cs`.
+
+3. Налаштування CORS у `src/Api`  
+   У `src/Api/appsettings.json` додано `Cors:WebOrigin` (`http://localhost:5090`) і зареєстровано політику `web` з викликом `app.UseCors("web")` до `app.MapProducts()`, що необхідне для браузерних/WASM-клієнтів з іншим origin, тоді як у `InteractiveServer` виклики до API йдуть між серверами.
+
+4. Сторінки списку, створення/редагування та обробка помилок  
+   Реалізовано сторінку списку `Products.razor` (`/products`) і форму `ProductEdit.razor` (`/products/new`, `/products/{Id}`) з `DataAnnotationsValidator`, відображенням стану завантаження, порожнього списку, помилок `400` за полями, `404` для неіснуючого ID та повідомлення про недоступний API.
+
+### Команди для створення, збірки, запуску та фіксації змін:
+
+- Створення проєкту `src/Web` та додавання до solution:
+  `dotnet new blazor -n Web -o src/Web -f net10.0 --interactivity Server --all-interactive && dotnet sln add src/Web/Web.csproj`
+
+- Перевірка контракту API перед запуском UI:
+  `curl -s http://localhost:5080/api/products`
+
+- Запуск вебсервісу API на порті 5080 (Термінал 1):
+  `dotnet run --project src/Api --urls http://localhost:5080`  
+  У браузері:
+  `http://localhost:5080/scalar/v1`
+
+- Запуск Blazor Web UI на порті 5090 (Термінал 2):
+  `dotnet run --project src/Web --no-launch-profile --urls http://localhost:5090`  
+  У браузері:
+  `http://localhost:5090/products`
+
+- Перевірка маршрутів у браузері:
+  Список товарів: `http://localhost:5090/products`  
+  Створення товару: `http://localhost:5090/products/new`  
+  Редагування товару: `http://localhost:5090/products/{ID}`
+
+- Перевірка збірки та тестів:
+  `dotnet build && dotnet test`
+

@@ -17,8 +17,8 @@ public class UnitTest1 : IClassFixture<WebApplicationFactory<Program>>
         // Arrange
         var newProduct = new 
         { 
-            Sku = "TEST-999", 
-            Name = "Тестовий товар", 
+            Sku = "T-111", 
+            Name = "Пилка", 
             Unit = "шт", 
             Quantity = 15 
         };
@@ -36,12 +36,15 @@ public class UnitTest1 : IClassFixture<WebApplicationFactory<Program>>
 
         // Assert 2 (Перевірка статусу 200 OK)
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
+
+        // Cleanup (видалення створеного товару)
+        await _client.DeleteAsync(locationHeader);
     }
 
     [Theory]
-    [InlineData("", "Товар без SKU", "шт", 10)]
+    [InlineData("", "Пилка (без SKU)", "шт", 10)]
     [InlineData("SKU-BAD", "", "шт", 5)]
-    [InlineData("SKU-BAD-2", "Товар з від'ємною кількістю", "шт", -5)]
+    [InlineData("SKU-BAD-2", "Пилка (з від'ємною кількістю)", "шт", -5)]
     public async Task Post_InvalidProduct_Returns_BadRequest(string sku, string name, string unit, int quantity)
     {
         // Arrange
@@ -60,8 +63,8 @@ public class UnitTest1 : IClassFixture<WebApplicationFactory<Program>>
         // Arrange
         var product = new 
         { 
-            Sku = "DUP-001", 
-            Name = "Первинний товар", 
+            Sku = "T-222", 
+            Name = "Грунт садовий", 
             Unit = "кг", 
             Quantity = 10 
         };
@@ -69,12 +72,19 @@ public class UnitTest1 : IClassFixture<WebApplicationFactory<Program>>
         // Act 1 (Створюємо перший раз — успішно)
         var firstResponse = await _client.PostAsJsonAsync("/api/products", product);
         Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+        var locationHeader = firstResponse.Headers.Location?.ToString();
 
         // Act 2 (Створюємо другий раз із тим самим SKU — має бути конфлікт)
         var duplicateResponse = await _client.PostAsJsonAsync("/api/products", product);
 
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, duplicateResponse.StatusCode);
+
+        // Cleanup (видалення створеного товару)
+        if (!string.IsNullOrWhiteSpace(locationHeader))
+        {
+            await _client.DeleteAsync(locationHeader);
+        }
     }
 
     [Fact]

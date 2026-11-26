@@ -30,9 +30,17 @@ if (!Path.IsPathRooted(csb.DataSource))
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(csb.ConnectionString));
 builder.Services.AddScoped<ICatalogStore, EfCatalogStore>();
 
+// CORS-політика для вебклієнта (потрібна для браузерних запитів / WASM; для server-to-server InteractiveServer не блокується браузером)
+var webOrigin = builder.Configuration["Cors:WebOrigin"] ?? "http://localhost:5090";
+builder.Services.AddCors(o => o.AddPolicy("web", p => p
+    .WithOrigins(webOrigin)
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+
 // Реєстрація FluentValidation у DI
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
-// Налаштування для виведення кирилиці у JSON 
+
+// Налаштування для виведення кирилиці у JSON
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
@@ -55,7 +63,9 @@ app.UseExceptionHandler(exceptionHandlerApp =>
     exceptionHandlerApp.Run(async context =>
     {
         var exceptionFeature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
-        if (exceptionFeature?.Error is DomainException domainEx)
+        var ex = exceptionFeature?.Error;
+
+        if (ex is DomainException domainEx)
         {
             context.Response.StatusCode = StatusCodes.Status409Conflict;
             context.Response.ContentType = "application/json";
@@ -67,6 +77,20 @@ app.UseExceptionHandler(exceptionHandlerApp =>
             });
             return;
         }
+
+        if (ex is DbUpdateException dbEx && IsUniqueConstraintViolation(dbEx))
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsJsonAsync(new
+            {
+                title = "Conflict Error",
+                status = 409,
+                detail = "A record with the same unique value already exists."
+            });
+            return;
+        }
+
         context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         await context.Response.WriteAsJsonAsync(new
         {
@@ -114,6 +138,9 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Обов'язково до app.MapProducts()
+app.UseCors("web");
+
 // Допоміжна функція для перевірки валідності UTF-8
 bool IsValidUtf8(byte[] bytes)
 {
@@ -124,6 +151,18 @@ bool IsValidUtf8(byte[] bytes)
         return true;
     }
     catch { return false; }
+}
+
+// Допоміжна функція щоб API повернуло 409 Conflict
+bool IsUniqueConstraintViolation(DbUpdateException ex)
+{
+    if (ex.InnerException is SqliteException sqliteEx)
+    {
+        return sqliteEx.SqliteErrorCode == 19 ||
+               sqliteEx.Message.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase);
+    }
+
+    return ex.InnerException?.Message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) == true;
 }
 
 if (app.Environment.IsDevelopment())

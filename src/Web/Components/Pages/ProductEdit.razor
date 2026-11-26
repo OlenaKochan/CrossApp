@@ -1,0 +1,146 @@
+@page "/products/new"
+@page "/products/{Id}"
+@rendermode InteractiveServer
+@inject ProductsApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>@(IsEdit ? "Редагування товару" : "Новий товар")</PageTitle>
+
+<h1>@(IsEdit ? "Редагування товару" : "Новий товар")</h1>
+
+@if (loading)
+{
+    <p><em>Завантаження...</em></p>
+}
+else if (notFound)
+{
+    <div class="alert alert-warning">
+        Запис із вказаним ідентифікатором не знайдено.
+    </div>
+    <a class="btn btn-secondary" href="/products">Повернутися до списку</a>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(generalError))
+    {
+        <div class="alert alert-danger">
+            <strong>@generalError</strong>
+            @if (serverErrors is not null && serverErrors.Count > 0)
+            {
+                <ul class="mb-0 mt-1">
+                    @foreach (var entry in serverErrors)
+                    {
+                        @foreach (var msg in entry.Value)
+                        {
+                            <li><strong>@entry.Key:</strong> @msg</li>
+                        }
+                    }
+                </ul>
+            }
+        </div>
+    }
+
+    <EditForm Model="model" OnValidSubmit="SaveAsync" FormName="product-form">
+        <DataAnnotationsValidator />
+
+        <div class="mb-3">
+            <label class="form-label">Артикул (SKU)</label>
+            <InputText class="form-control" @bind-Value="model.Sku" />
+            <ValidationMessage For="() => model.Sku" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Назва</label>
+            <InputText class="form-control" @bind-Value="model.Name" />
+            <ValidationMessage For="() => model.Name" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Одиниця виміру</label>
+            <InputText class="form-control" @bind-Value="model.Unit" />
+            <ValidationMessage For="() => model.Unit" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Кількість</label>
+            <InputNumber class="form-control" @bind-Value="model.Quantity" />
+            <ValidationMessage For="() => model.Quantity" />
+        </div>
+
+        <button class="btn btn-primary" type="submit" disabled="@saving">
+            @(saving ? "Збереження..." : "Зберегти")
+        </button>
+        <a class="btn btn-outline-secondary ms-2" href="/products">Скасувати</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public string? Id { get; set; }
+
+    private bool IsEdit => !string.IsNullOrWhiteSpace(Id);
+
+    private ProductModel model = new();
+    private bool loading;
+    private bool notFound;
+    private bool saving;
+    private string? generalError;
+    private Dictionary<string, string[]>? serverErrors;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        generalError = null;
+        serverErrors = null;
+        notFound = false;
+
+        if (!IsEdit)
+        {
+            model = new ProductModel();
+            return;
+        }
+
+        loading = true;
+        try
+        {
+            var existing = await Api.FindAsync(Id!);
+            if (existing is null)
+            {
+                notFound = true;
+            }
+            else
+            {
+                model = existing;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            generalError = "Api недоступний. Перевірте, чи запущено src/Api.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        generalError = null;
+        serverErrors = null;
+
+        var result = IsEdit
+            ? await Api.UpdateAsync(model)
+            : await Api.CreateAsync(model);
+
+        saving = false;
+
+        if (result.Ok)
+        {
+            Nav.NavigateTo("/products");
+            return;
+        }
+
+        generalError = result.Message;
+        serverErrors = result.Errors;
+    }
+}

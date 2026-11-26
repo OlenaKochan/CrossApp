@@ -9,7 +9,7 @@ POST {{HostAddress}}/api/products
 Content-Type: application/json
 
 {
-  "sku": "A-100",
+  "sku": "T-100",
   "name": "Цемент М400",
   "unit": "мішок",
   "quantity": 40
@@ -26,7 +26,7 @@ PUT {{HostAddress}}/api/products/{id}
 Content-Type: application/json
 
 {
-  "sku": "A-100-UPDATED",
+  "sku": "T-100-UPDATED",
   "name": "Цемент М500",
   "unit": "мішок",
   "quantity": 50
@@ -40,3 +40,6 @@ DELETE {{HostAddress}}/api/products/{id}
 # (Повторний запит за цим же ID має повернути 404 Not Found)
 GET {{HostAddress}}/api/products/{id}
 Accept: application/json
+
+### 7. Видалити товар за відомим ID (очищення після тестування)
+DELETE {{HostAddress}}/api/products/{id}
