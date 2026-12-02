@@ -1,6 +1,7 @@
 @page "/products/new"
 @page "/products/{Id}"
 @rendermode InteractiveServer
+@implements IDisposable
 @inject ProductsApiClient Api
 @inject NavigationManager Nav
 
@@ -86,9 +87,19 @@ else
     private bool saving;
     private string? generalError;
     private Dictionary<string, string[]>? serverErrors;
+    // Додаткове завдання 4: скасування запитів при швидкому переході зі сторінки
+    private CancellationTokenSource? _cts;
+    private CancellationToken ResetToken()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        return _cts.Token;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
+        var ct = ResetToken();
         generalError = null;
         serverErrors = null;
         notFound = false;
@@ -102,7 +113,7 @@ else
         loading = true;
         try
         {
-            var existing = await Api.FindAsync(Id!);
+            var existing = await Api.FindAsync(Id!, ct);
             if (existing is null)
             {
                 notFound = true;
@@ -111,6 +122,10 @@ else
             {
                 model = existing;
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Запит скасовано через зміну маршруту або вихід зі сторінки
         }
         catch (HttpRequestException)
         {
@@ -124,13 +139,23 @@ else
 
     private async Task SaveAsync()
     {
+        var ct = ResetToken();
         saving = true;
         generalError = null;
         serverErrors = null;
 
-        var result = IsEdit
-            ? await Api.UpdateAsync(model)
-            : await Api.CreateAsync(model);
+        ApiResult result;
+        try
+        {
+            result = IsEdit
+                ? await Api.UpdateAsync(model, ct)
+                : await Api.CreateAsync(model, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            saving = false;
+            return;
+        }
 
         saving = false;
 
@@ -142,5 +167,10 @@ else
 
         generalError = result.Message;
         serverErrors = result.Errors;
+    }
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
     }
 }

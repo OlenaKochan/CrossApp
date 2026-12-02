@@ -456,7 +456,7 @@ TargetFrameworks: net8.0; net10.0, з умовним визначенням ве
   `http://localhost:5080/scalar/v1`
 
 - Запуск Blazor Web UI на порті 5090 (Термінал 2):
-  `dotnet run --project src/Web --no-launch-profile --urls http://localhost:5090`  
+  ` dotnet run --project src/Web --no-launch-profile --urls http://localhost:5090`  
   У браузері:
   `http://localhost:5090/products`
 
@@ -467,4 +467,33 @@ TargetFrameworks: net8.0; net10.0, з умовним визначенням ве
 
 - Перевірка збірки та тестів:
   `dotnet build && dotnet test`
+
+### Додаткові завдання
+
+1. Видалення з підтвердженням та оновленням списку без перезавантаження  
+   У `ProductsApiClient` додано метод `DeleteAsync` (`DELETE api/products/{id}`), а в `Products.razor` реалізовано підтвердження видалення (`Підтвердити` / `Скасувати`) з видаленням елемента з локальної колекції `items` без повного перезавантаження сторінки.
+
+2. Пошук і сортування на боці API через query-параметри  
+   У `ProductsApiClient.ListAsync` додано передачу параметрів `search`, `sortBy` та `desc` у query-рядку `api/products`, а на сторінці `Products.razor` додано поля пошуку та вибору сортування, щоб фільтрація й упорядкування виконувалися на боці API, а не в UI.
+
+3. Спільний проєкт `src/Contracts` та аналіз зв'язування  
+   Створено спільний проєкт `src/Contracts` для DTO/контрактів обміну між `Api` та `Web`; плюсами є єдина структура моделей і типізація, мінусами — зв'язність за компіляцією/змінами контракту та обмеження для незалежного зовнішнього API.
+
+4. Скасування запитів через `CancellationTokenSource` при переході сторінок  
+   У компонентах `Products.razor` і `ProductEdit.razor` реалізовано `IDisposable` та `CancellationTokenSource` для передачі `CancellationToken` у виклики `ProductsApiClient`, зі скасуванням активного запиту при повторному виклику або виході зі сторінки (`Dispose`) і перехопленням `OperationCanceledException`.
+
+### Команди для створення спільного проєкту, збірки, запуску та фіксації змін:
+
+- Створення спільного проєкту `src/Contracts` та підключення до solution, `Api` і `Web`:  
+  `dotnet new classlib -n Contracts -o src/Contracts -f net10.0`  
+  `dotnet sln add src/Contracts/Contracts.csproj`  
+  `dotnet add src/Api/Api.csproj reference src/Contracts/Contracts.csproj`  
+  `dotnet add src/Web/Web.csproj reference src/Contracts/Contracts.csproj`  
+
+- Перевірка пошуку та сортування через query-параметри в API:
+  `curl -s "http://localhost:5080/api/products?search=Саджанець&sortBy=quantity&desc=true"`
+
+- Перевірка видалення запису через API:
+  `curl -i -X DELETE "http://localhost:5080/api/products/{ID}"`
+
 

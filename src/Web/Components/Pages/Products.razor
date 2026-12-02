@@ -1,5 +1,6 @@
 @page "/products"
 @rendermode InteractiveServer
+@implements IDisposable
 @inject ProductsApiClient Api
 
 <PageTitle>Каталог товарів</PageTitle>
@@ -7,6 +8,32 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Склад товарів</h1>
     <a class="btn btn-primary" href="/products/new">Додати</a>
+</div>
+
+@* Панель пошуку та сортування — запити йдуть на API через query-параметри (додаткове завдання 2) *@
+<div class="row g-2 mb-3">
+    <div class="col-md-6">
+        <input type="text"
+               class="form-control"
+               placeholder="Пошук за артикулом або назвою..."
+               @bind="searchText"
+               @bind:event="oninput"
+               @onkeyup="LoadItemsAsync" />
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" @bind="sortBy" @bind:after="LoadItemsAsync">
+            <option value="sku">Сортування: Артикул</option>
+            <option value="name">Сортування: Назва</option>
+            <option value="quantity">Сортування: Кількість</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <button type="button"
+                class="btn btn-outline-secondary w-100"
+                @onclick="ToggleSortDirectionAsync">
+            @(desc ? "Спад ↓" : "Зрост ↑")
+        </button>
+    </div>
 </div>
 
 @if (error is not null)
@@ -45,6 +72,30 @@ else
                         <a class="btn btn-sm btn-outline-secondary" href="@($"/products/{item.Id}")">
                             Редагувати
                         </a>
+
+                        @if (confirmingDeleteId == item.Id)
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-danger ms-1"
+                                    disabled="@(deletingId == item.Id)"
+                                    @onclick="() => ConfirmDeleteAsync(item.Id)">
+                                @(deletingId == item.Id ? "Видалення..." : "Підтвердити")
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-dark ms-1"
+                                    disabled="@(deletingId == item.Id)"
+                                    @onclick="() => confirmingDeleteId = null">
+                                Скасувати
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger ms-1"
+                                    @onclick="() => confirmingDeleteId = item.Id">
+                                Видалити
+                            </button>
+                        }
                     </td>
                 </tr>
             }
@@ -55,16 +106,87 @@ else
 @code {
     private List<ProductModel>? items;
     private string? error;
+    private string? confirmingDeleteId;
+    private string? deletingId;
+    // Параметри пошуку та сортування для query-рядка API
+    private string? searchText;
+    private string sortBy = "sku";
+    private bool desc;
+    // Додаткове завдання 4: токен скасування для поточних запитів компонента
+    private CancellationTokenSource? _cts;
+    private CancellationToken ResetToken()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        return _cts.Token;
+    }
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadItemsAsync();
+    }
+
+    // Додаткове завдання 2 + 4: завантаження з query-параметрами та підтримкою CancellationToken
+    private async Task LoadItemsAsync()
+    {
+        var ct = ResetToken();
+        error = null;
         try
         {
-            items = await Api.ListAsync();
+            items = await Api.ListAsync(searchText, sortBy, desc, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // Запит скасовано через новий пошук/сортування або перехід на іншу сторінку
         }
         catch (HttpRequestException)
         {
             error = "Api недоступний. Перевірте, чи запущено src/Api.";
         }
+    }
+
+    private async Task ToggleSortDirectionAsync()
+    {
+        desc = !desc;
+        await LoadItemsAsync();
+    }
+
+    // Додаткове завдання 1 + 4: видалення з підтвердженням, оновленням списку та CancellationToken
+    private async Task ConfirmDeleteAsync(string id)
+    {
+        var ct = ResetToken();
+        deletingId = id;
+        error = null;
+
+        ApiResult result;
+        try
+        {
+            result = await Api.DeleteAsync(id, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            deletingId = null;
+            return;
+        }
+
+        deletingId = null;
+        confirmingDeleteId = null;
+
+        if (!result.Ok)
+        {
+            error = result.Message ?? "Не вдалося видалити запис.";
+            return;
+        }
+
+        // Оновлюємо список у пам'яті без повного перезавантаження сторінки
+        items?.RemoveAll(item => item.Id == id);
+    }
+
+    // Додаткове завдання 4: скасовуємо активні запити при виході зі сторінки
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
     }
 }

@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Hosting;
 using Web.Components;
 using Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseStaticWebAssets();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
