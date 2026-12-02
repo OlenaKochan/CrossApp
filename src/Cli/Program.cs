@@ -1,4 +1,3 @@
-﻿using System;
 using System.Reflection;
 using Core.Configuration;
 using Core.Domain;
@@ -21,7 +20,7 @@ class Program
             .Build();
 
         var options = config.Get<AppOptions>() ?? new AppOptions();
-        
+
         // Підтримка простої змінної середовища CROSSAPP_DATA_PATH
         var legacy = Environment.GetEnvironmentVariable("CROSSAPP_DATA_PATH");
         var storageOptions = new StorageOptions

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Hosting;
 using Web.Components;
 using Web.Services;
 

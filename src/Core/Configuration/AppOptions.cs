@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace Core.Configuration
 {
     public sealed class AppOptions

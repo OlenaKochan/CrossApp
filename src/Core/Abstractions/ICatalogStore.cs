@@ -1,5 +1,6 @@
 using Core.Domain;
 namespace Core.Abstractions;
+
 public interface ICatalogStore
 {
     IReadOnlyList<Product> List();

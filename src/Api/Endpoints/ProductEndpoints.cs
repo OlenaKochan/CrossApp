@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Api.Contracts;
+using Api.Filters;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
-using Api.Filters;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Api.Endpoints;
 
@@ -21,7 +21,7 @@ public static class ProductEndpoints
             int size = pageSize ?? 10;
             bool isDesc = desc ?? false;
             var allItems = store.List();
-            // Фільтрація за пошуком (якщо задано)
+
             if (!string.IsNullOrWhiteSpace(search))
             {
                 allItems = allItems.Where(x =>
@@ -30,15 +30,14 @@ public static class ProductEndpoints
                 ).ToList();
             }
 
-            // Сортування на боці API за sortBy та desc
             allItems = (sortBy?.Trim().ToLowerInvariant(), isDesc) switch
             {
-                ("name", true)     => allItems.OrderByDescending(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
-                ("name", false)    => allItems.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+                ("name", true) => allItems.OrderByDescending(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+                ("name", false) => allItems.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
                 ("quantity", true) => allItems.OrderByDescending(x => x.Quantity).ToList(),
-                ("quantity", false)=> allItems.OrderBy(x => x.Quantity).ToList(),
-                ("sku", true)      => allItems.OrderByDescending(x => x.Sku, StringComparer.OrdinalIgnoreCase).ToList(),
-                _                  => allItems.OrderBy(x => x.Sku, StringComparer.OrdinalIgnoreCase).ToList()
+                ("quantity", false) => allItems.OrderBy(x => x.Quantity).ToList(),
+                ("sku", true) => allItems.OrderByDescending(x => x.Sku, StringComparer.OrdinalIgnoreCase).ToList(),
+                _ => allItems.OrderBy(x => x.Sku, StringComparer.OrdinalIgnoreCase).ToList()
             };
 
             var total = allItems.Count;
@@ -52,10 +51,10 @@ public static class ProductEndpoints
         });
 
         // GET: Отримати товар за ID
-        group.MapGet("/{id}", Results<Ok<ProductDto>, NotFound> (string id, ICatalogStore store) =>
+        group.MapGet("/{id}", Results<Ok<ProductDto>, ProblemHttpResult> (string id, ICatalogStore store) =>
             store.GetById(id) is { } found
                 ? TypedResults.Ok(found.ToDto())
-                : TypedResults.NotFound());
+                : TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Item not found", detail: $"Id {id}"));
 
         // POST: Створити новий товар
         group.MapPost("/", Results<Created<ProductDto>, ValidationProblem> (SaveProductRequest request, ICatalogStore store) =>
@@ -72,10 +71,10 @@ public static class ProductEndpoints
         .AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
         // PUT: Повністю оновити стан товару за ID
-        group.MapPut("/{id}", Results<Ok<ProductDto>, NotFound, ValidationProblem> (string id, SaveProductRequest request, ICatalogStore store) =>
+        group.MapPut("/{id}", Results<Ok<ProductDto>, ProblemHttpResult, ValidationProblem> (string id, SaveProductRequest request, ICatalogStore store) =>
         {
             if (store.GetById(id) is null)
-                return TypedResults.NotFound();
+                return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Item not found", detail: $"Id {id}");
 
             var replacement = Product.Create(id, request.Sku, request.Name, request.Unit, request.Quantity, "");
             store.Update(replacement);
@@ -85,9 +84,9 @@ public static class ProductEndpoints
         .AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
         // DELETE: Видалити товар за ID
-        group.MapDelete("/{id}", Results<NoContent, NotFound> (string id, ICatalogStore store) =>
+        group.MapDelete("/{id}", Results<NoContent, ProblemHttpResult> (string id, ICatalogStore store) =>
             store.Remove(id)
                 ? TypedResults.NoContent()
-                : TypedResults.NotFound());
+                : TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Item not found", detail: $"Id {id}"));
     }
 }

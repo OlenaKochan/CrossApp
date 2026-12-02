@@ -1,9 +1,5 @@
-using System.IO;
-using System.Threading;
-using System.Threading.Tasks;
 using Core.Services;
 using Core.Storage;
-using Xunit;
 
 namespace Core.Tests
 {
@@ -51,7 +47,7 @@ namespace Core.Tests
             var store = new InMemoryCatalogStore();
             var service = new CatalogService(store);
             var importer = new JsonCatalogImporter();
-        
+
             // короткий таймаут для тесту
             using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(1));
             await Task.Delay(15);

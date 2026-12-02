@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Dto;
 namespace Core.Import;
+
 public static class ProductCsvImporter
 {
     private const char Separator = ';';
