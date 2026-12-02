@@ -1,6 +1,5 @@
-namespace Core.Reports;
-
 using Core.Domain;
+namespace Core.Reports;
 
 public static class ReportService
 {
@@ -31,15 +30,15 @@ public static class ReportService
         var list = source.ToList();
         return list.Count == 0
             ? (0, 0, 0d, 0)
-            : (list.Count, 
+            : (list.Count,
                list.Sum(p => p.Quantity),
-               list.Average(p => p.Quantity), 
+               list.Average(p => p.Quantity),
                list.Max(p => p.Quantity));
     }
-    
+
     // 5)  Додаткове завдання 1: JOIN з'єднання товарів із переміщеннями (виводить усі факти переміщень)
     public static IReadOnlyList<ProductMovementLine> GetProductMovements(
-        IEnumerable<Product> products, 
+        IEnumerable<Product> products,
         IEnumerable<StockMovement> movements) =>
         products.Join(
             movements,
@@ -50,16 +49,16 @@ public static class ReportService
 
     // 6)  Додаткове завдання 1: GROUP JOIN з'єднання згрупованих переміщень до товарів (враховує товари навіть без переміщень)
     public static IReadOnlyList<ProductWithMovementsSummary> GetProductsWithGroupedMovements(
-        IEnumerable<Product> products, 
+        IEnumerable<Product> products,
         IEnumerable<StockMovement> movements) =>
         products.GroupJoin(
             movements,
             p => p.Id,
             m => m.ProductId,
             (p, mGroup) => new ProductWithMovementsSummary(
-                p.Sku, 
-                p.Name, 
-                mGroup.Count(), 
+                p.Sku,
+                p.Name,
+                mGroup.Count(),
                 mGroup.Sum(m => m.Delta)
             )
         ).ToList();
@@ -71,7 +70,7 @@ public static class ReportService
                     group p by p.Unit into g
                     orderby g.Sum(x => x.Quantity) descending
                     select new GroupSummary(g.Key, g.Count(), g.Sum(x => x.Quantity));
-        
+
         return query.ToList();
     }
 }

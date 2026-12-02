@@ -1,6 +1,7 @@
 using Core.Abstractions;
 using Core.Domain;
 namespace Core.Storage;
+
 public static class StoreFactory
 {
     public static ICatalogStore Create(string[] args, IEnumerable<Product>? seed = null)

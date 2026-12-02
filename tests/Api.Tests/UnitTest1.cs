@@ -1,8 +1,9 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Api.Tests;
+
 public class UnitTest1 : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly HttpClient _client;
@@ -15,17 +16,17 @@ public class UnitTest1 : IClassFixture<WebApplicationFactory<Program>>
     public async Task Post_Product_Returns_Created_And_Get_Returns_Ok()
     {
         // Arrange
-        var newProduct = new 
-        { 
-            Sku = "T-111", 
-            Name = "Пилка", 
-            Unit = "шт", 
-            Quantity = 15 
+        var newProduct = new
+        {
+            Sku = "T-111",
+            Name = "Пилка",
+            Unit = "шт",
+            Quantity = 15
         };
 
         // Act 1 (POST-запит на створення)
         var postResponse = await _client.PostAsJsonAsync("/api/products", newProduct);
-        
+
         // Assert 1 (Перевірка статусу 201 Created та заголовка Location)
         Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
         var locationHeader = postResponse.Headers.Location?.ToString();
@@ -61,12 +62,12 @@ public class UnitTest1 : IClassFixture<WebApplicationFactory<Program>>
     public async Task Post_DuplicateSku_Returns_Conflict()
     {
         // Arrange
-        var product = new 
-        { 
-            Sku = "T-222", 
-            Name = "Грунт садовий", 
-            Unit = "кг", 
-            Quantity = 10 
+        var product = new
+        {
+            Sku = "T-222",
+            Name = "Грунт садовий",
+            Unit = "кг",
+            Quantity = 10
         };
 
         // Act 1 (Створюємо перший раз — успішно)

@@ -1,8 +1,5 @@
-using System.Collections.Generic;
-using System.Linq;
 using Core.Domain;
 using Core.Reports;
-using Xunit;
 
 namespace Core.Tests
 {
@@ -29,7 +26,7 @@ namespace Core.Tests
         [Fact]
         public void TopByQuantity_IsDeterministic()
         {
-            Assert.Equal(new[] { "SKU-BIG", "SKU-MID" }, 
+            Assert.Equal(new[] { "SKU-BIG", "SKU-MID" },
                 ReportService.TopByQuantity(TestData.Items(), 2).Select(l => l.Sku));
         }
     }

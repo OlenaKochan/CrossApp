@@ -497,3 +497,20 @@ TargetFrameworks: net8.0; net10.0, з умовним визначенням ве
   `curl -i -X DELETE "http://localhost:5080/api/products/{ID}"`
 
 
+## Лабораторна робота 13. Рефакторинг за шарами, контракти API, .editorconfig 
+### Архітектура
+
+Проєкт побудовано за принципом спрямування залежностей до внутрішніх шарів (доменної моделі):
+
+- `Core` — доменні сутності, інваріанти, інтерфейси сховищ (`ICatalogStore`), доменні винятки (`DomainException`). Не залежить від інших проєктів рішення чи фреймворків (EF Core, ASP.NET Core).
+- `Infrastructure` -> `Core` — реалізація збереження даних через EF Core та SQLite (`AppDbContext`, міграції, `EfCatalogStore`).
+- `Api` -> `Core`, `Infrastructure`, `Contracts` — REST/Minimal API, валідація, мапінг у DTO, уніфікована обробка помилок (`ProblemDetails`), налаштування DI.
+- `Cli` -> `Core` (та `Infrastructure` за потреби прямого доступу до БД) — консольний інтерфейс.
+- `Web` -> лише HTTP-контракт API (`Contracts`) — клієнт на Blazor Server (`InteractiveServer`), не залежить від `Core` та `Infrastructure`.
+- `Core.Tests` -> `Core` (та архітектурні тести залежностей).
+
+### Міграції бази даних
+
+```bash
+dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api
+dotnet ef database update --project src/Infrastructure --startup-project src/Api

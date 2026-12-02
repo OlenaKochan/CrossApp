@@ -1,9 +1,6 @@
-using System.Collections.Generic;
-using Core.Domain;
 using Core.Events;
 using Core.Services;
 using Core.Storage;
-using Xunit;
 
 namespace Core.Tests
 {

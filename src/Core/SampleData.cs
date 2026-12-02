@@ -1,5 +1,6 @@
 using Core.Domain;
 namespace Core;
+
 public static class SampleData
 {
     public static IReadOnlyList<Product> Products() =>

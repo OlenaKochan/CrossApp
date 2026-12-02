@@ -1,5 +1,5 @@
-using FluentValidation;
 using Api.Contracts;
+using FluentValidation;
 // Додаткове завдання 2
 public class SaveProductRequestValidator : AbstractValidator<SaveProductRequest>
 {
