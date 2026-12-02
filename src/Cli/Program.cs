@@ -32,7 +32,9 @@ class Program
         var resolvedPath = storageOptions.ResolveFullPath(AppContext.BaseDirectory);
 
         // Ініціалізуємо сховище за розв'язаним шляхом
+#pragma warning disable CS0618
         var store = new FileCatalogStore(resolvedPath);
+#pragma warning restore CS0618
 
         // Демонстрація: перевірка наявності даних / файлу та додавання тестового запису за потреби
         if (store.List().Count == 0)
