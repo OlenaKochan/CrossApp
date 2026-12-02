@@ -6,6 +6,7 @@ using Core.Dto;
 
 namespace Core.Storage;
 
+[Obsolete("Замінено EfCatalogStore у lab11. Лишається для імпорту JSON з lab09.")]
 public sealed class FileCatalogStore(string path) : ICatalogStore
 {
     private static readonly JsonSerializerOptions Options = new()
